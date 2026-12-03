@@ -1,0 +1,1005 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>网球 AI 助教 · 你的私人网球训练伙伴</title>
+<meta name="description" content="从热身到复盘的专业网球 AI 训练系统：NTRP 分级、60 分钟完整课程、动作骨架分析、进步曲线。">
+<style>
+  :root{
+    --court:#0d7a5f; --court-d:#095c48; --court-l:#eaf5f0; --ball:#d6f24a; --ball-d:#b8d12f;
+    --ink:#16221f; --muted:#6c7a75; --line:#e4eae7; --bg:#f2f6f4; --card:#ffffff;
+    --warn:#b8791b; --danger:#c0392b; --shadow:0 2px 14px rgba(20,50,40,.05);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  button,input{font-family:inherit}
+  .hidden{display:none!important}
+
+  /* ===== 引导页 ===== */
+  .onboard{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 15% 15%,#eaf5f0,transparent 45%),radial-gradient(circle at 85% 85%,#e3f0e9,transparent 45%),var(--bg)}
+  .onboard-inner{width:100%;max-width:620px}
+  .ob-logo{display:flex;align-items:center;gap:12px;margin-bottom:40px}
+  .ob-logo .logo{width:46px;height:46px;border-radius:14px;background:var(--court);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(13,122,95,.25)}
+  .ob-logo .logo svg{width:28px;height:28px}
+  .ob-logo b{font-size:20px;letter-spacing:.5px}
+  .ob-logo small{display:block;color:var(--muted);font-size:11px;letter-spacing:3px}
+  .ob-card{background:var(--card);border-radius:24px;padding:36px;box-shadow:0 12px 40px rgba(20,50,40,.08)}
+  .ob-h{font-size:34px;line-height:1.3;font-weight:800;letter-spacing:-.5px;margin-bottom:12px}
+  .ob-h em{font-style:normal;color:var(--court)}
+  .ob-sub{font-size:15px;color:var(--muted);line-height:1.8;margin-bottom:28px}
+  .levelgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:24px}
+  .lvl{border:1.5px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:.16s;background:#fff}
+  .lvl:hover{border-color:#a9cfc0;transform:translateY(-2px)}
+  .lvl.sel{border-color:var(--court);background:var(--court-l);box-shadow:0 0 0 3px rgba(13,122,95,.08)}
+  .lvl .n{font-size:24px;font-weight:800;color:var(--court)}
+  .lvl .d{font-size:12px;color:var(--muted);line-height:1.5;margin-top:4px}
+  .qhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .qhead b{font-size:18px}
+  .qhead span{font-size:13px;color:var(--muted)}
+  .bar{height:7px;background:#e3eae6;border-radius:7px;overflow:hidden;margin-bottom:26px}
+  .bar>i{display:block;height:100%;background:var(--court);border-radius:7px;transition:width .3s}
+  .qtitle{font-size:22px;font-weight:700;line-height:1.5;margin-bottom:22px}
+  .opt{border:1.5px solid var(--line);border-radius:13px;padding:16px 18px;margin-bottom:11px;cursor:pointer;font-size:15px;display:flex;align-items:center;gap:13px;transition:.15s}
+  .opt:hover{border-color:#a9cfc0}
+  .opt.sel{border-color:var(--court);background:var(--court-l)}
+  .opt .radio{width:21px;height:21px;border-radius:50%;border:1.5px solid #b9c4bf;flex:none;display:flex;align-items:center;justify-content:center}
+  .opt.sel .radio{border-color:var(--court)}
+  .opt.sel .radio::after{content:"";width:11px;height:11px;border-radius:50%;background:var(--court)}
+
+  /* ===== 按钮 ===== */
+  .btn{display:block;width:100%;border:none;border-radius:14px;padding:16px;font-size:16px;font-weight:700;cursor:pointer;background:var(--court);color:#fff;transition:.16s;text-align:center}
+  .btn:hover{background:var(--court-d);transform:translateY(-1px);box-shadow:0 6px 18px rgba(13,122,95,.25)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn.ghost{background:#fff;color:var(--court);border:1.5px solid var(--court)}
+  .btn.ghost:hover{background:var(--court-l)}
+  .btn.soft{background:var(--court-l);color:var(--court)}
+  .btn.ball{background:var(--ball);color:#37490a}
+  .btn.ball:hover{background:var(--ball-d);box-shadow:0 6px 18px rgba(182,209,47,.35)}
+  .btn.sm{width:auto;display:inline-block;padding:12px 26px;font-size:14px;border-radius:12px}
+
+  /* ===== 应用骨架 ===== */
+  .app{display:flex;min-height:100vh}
+  .sidebar{width:250px;flex:none;background:#fff;border-right:1px solid var(--line);padding:26px 18px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 8px 26px}
+  .brand .logo{width:38px;height:38px;border-radius:12px;background:var(--court);display:flex;align-items:center;justify-content:center;flex:none}
+  .brand .logo svg{width:24px;height:24px}
+  .brand b{font-size:16px}
+  .brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px}
+  .nav{display:flex;flex-direction:column;gap:5px}
+  .nav a{display:flex;align-items:center;gap:13px;padding:13px 15px;border-radius:12px;color:var(--muted);font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;transition:.15s}
+  .nav a:hover{background:#f5f9f7;color:var(--ink)}
+  .nav a.on{background:var(--court-l);color:var(--court)}
+  .nav a svg{width:20px;height:20px;flex:none}
+  .side-foot{margin-top:auto;padding:16px 10px 0;border-top:1px solid var(--line)}
+  .side-foot .lv{display:inline-flex;align-items:center;gap:6px;background:var(--court);color:#fff;font-size:12px;font-weight:700;padding:6px 12px;border-radius:20px}
+  .side-foot p{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6}
+
+  .main{flex:1;min-width:0;padding:36px clamp(20px,5vw,64px) 60px;max-width:1180px}
+  .page{display:none;animation:fade .25s ease}
+  .page.on{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .phead{margin-bottom:28px}
+  .phead h1{font-size:32px;font-weight:800;letter-spacing:-.5px}
+  .phead p{color:var(--muted);font-size:14px;margin-top:6px}
+
+  .card{background:var(--card);border-radius:18px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .row{display:flex;align-items:center;gap:12px}
+  .between{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .muted{color:var(--muted)}
+  .tiny{font-size:12px}
+  .small{font-size:13px}
+  .bold{font-weight:700}
+  .sechead{font-size:16px;font-weight:700;margin:26px 0 14px;display:flex;justify-content:space-between;align-items:center}
+  .sechead span{font-size:12px;color:var(--muted);font-weight:400}
+
+  /* 首页 */
+  .hero{background:linear-gradient(135deg,var(--court),var(--court-d));color:#fff;border-radius:24px;padding:clamp(24px,4vw,40px);position:relative;overflow:hidden;margin-bottom:20px}
+  .hero::after{content:"";position:absolute;width:280px;height:280px;border:26px solid rgba(255,255,255,.06);border-radius:50%;right:-70px;top:-90px}
+  .hero .tag{background:rgba(255,255,255,.18);font-size:12px;padding:6px 14px;border-radius:20px;display:inline-block}
+  .hero h2{font-size:clamp(24px,3vw,34px);margin:16px 0 8px;position:relative;z-index:1}
+  .hero p{font-size:14px;opacity:.85;line-height:1.7;margin-bottom:22px;position:relative;z-index:1}
+  .hero .btn{background:var(--ball);color:#37490a;width:auto;display:inline-block;position:relative;z-index:1}
+  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:8px}
+  .metric{background:#fff;border-radius:16px;padding:20px;text-align:center;box-shadow:var(--shadow)}
+  .metric .v{font-size:30px;font-weight:800;color:var(--court)}
+  .metric .l{font-size:12px;color:var(--muted);margin-top:4px}
+  .mini{display:flex;align-items:center;gap:14px;background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;cursor:pointer;box-shadow:var(--shadow);transition:.15s}
+  .mini:hover{transform:translateX(3px);box-shadow:0 6px 20px rgba(20,50,40,.09)}
+  .mini .ci{width:42px;height:42px;border-radius:12px;background:var(--court-l);display:flex;align-items:center;justify-content:center;flex:none}
+  .mini .ci svg{width:22px;height:22px}
+  .mini b{font-size:15px}
+  .mini small{font-size:12px;color:var(--muted);display:block;margin-top:2px}
+  .chev{margin-left:auto;color:#9fb0a9;font-size:22px}
+
+  /* 准备页 */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+  .chip{border:1.5px solid var(--line);border-radius:12px;padding:12px 18px;font-size:14px;cursor:pointer;background:#fff;transition:.15s}
+  .chip:hover{border-color:#a9cfc0}
+  .chip.sel{border-color:var(--court);background:var(--court-l);color:var(--court);font-weight:700}
+  .chip .rec{font-size:10px;color:#3a4a06;background:var(--ball);padding:2px 7px;border-radius:6px;margin-left:7px;font-weight:700}
+  .advice{background:#fff9e8;border:1px solid #f0dfa8;border-radius:14px;padding:18px;margin:14px 0}
+  .advice b{font-size:14px;color:#8a6512}
+  .advice p{font-size:13px;line-height:1.7;margin-top:7px;color:#5c4815}
+  .advice.green{background:var(--court-l);border-color:#c3e0d3}
+  .advice.green b{color:var(--court)}
+  .advice.green p{color:#2c5145}
+  .flowrow{display:flex;align-items:center;font-size:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .flowrow:last-child{border-bottom:none}
+  .flowrow .k{width:120px;color:var(--muted)}
+  .flowrow b{color:var(--court)}
+
+  /* 课程 */
+  .stagebar{display:flex;gap:8px;margin-bottom:28px}
+  .stagebar .s{flex:1;text-align:center;font-size:12px;color:var(--muted);position:relative;padding-top:18px}
+  .stagebar .s::before{content:"";position:absolute;top:4px;left:0;right:0;height:5px;background:#dfe7e3;border-radius:5px}
+  .stagebar .s.on{color:var(--court);font-weight:700}
+  .stagebar .s.on::before{background:var(--court)}
+  .stagebar .s.done{color:var(--court-d)}
+  .stagebar .s.done::before{background:var(--ball-d)}
+  .stagetitle{font-size:28px;font-weight:800}
+  .stagesub{font-size:14px;color:var(--muted);margin:6px 0 22px}
+  .exercises{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .exercise{background:#fff;border-radius:14px;padding:18px;display:flex;gap:14px;box-shadow:var(--shadow)}
+  .exercise .num{width:30px;height:30px;border-radius:9px;background:var(--court-l);color:var(--court);font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+  .exercise b{font-size:15px}
+  .exercise p{font-size:13px;color:var(--muted);line-height:1.6;margin-top:4px}
+  .timer{font-size:56px;font-weight:800;color:var(--court);text-align:center;font-variant-numeric:tabular-nums;letter-spacing:3px;margin:8px 0}
+  .timer-l{text-align:center;font-size:13px;color:var(--muted);margin-bottom:20px}
+
+  /* 分析 */
+  .uploadzone{border:2px dashed #bcd6cb;border-radius:16px;background:#f7fbf9;padding:26px;text-align:center;cursor:pointer;transition:.15s;margin-bottom:14px}
+  .uploadzone:hover{background:var(--court-l);border-color:var(--court)}
+  .uploadzone .ui{font-size:34px}
+  .uploadzone b{display:block;font-size:15px;margin:8px 0 4px}
+  .uploadzone small{font-size:12px;color:var(--muted)}
+  .videobox{width:100%;max-height:300px;background:#0f1c17;border-radius:16px;display:none;margin-bottom:14px}
+  .videobox video{width:100%;max-height:300px;border-radius:16px;display:block}
+  .metinfo{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+  .metinfo .mi{background:#fff;border:1px solid var(--line);border-radius:13px;padding:14px 16px;cursor:pointer;transition:.15s}
+  .metinfo .mi:hover{border-color:var(--court);background:#f9fcfa}
+  .metinfo .mi b{font-size:14px}
+  .metinfo .mi p{font-size:12px;color:var(--muted);line-height:1.6;margin-top:5px}
+  .metinfo .mi .v{color:var(--court);font-weight:700}
+  .camview{background:#0f1c17;border-radius:22px;height:420px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+  .camview svg{height:360px;width:auto}
+  .camtag{position:absolute;top:16px;left:16px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;padding:6px 12px;border-radius:9px;display:flex;align-items:center;gap:7px}
+  .camtag::before{content:"";width:7px;height:7px;border-radius:50%;background:#ff5b5b}
+  .analyzing{text-align:center;padding:60px 20px}
+  .spin{width:60px;height:60px;border:5px solid #e3eae6;border-top-color:var(--court);border-radius:50%;margin:0 auto 22px;animation:sp 1s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .analyzing h3{font-size:22px;margin-bottom:8px}
+  .analyzing p{font-size:14px;color:var(--muted)}
+
+  /* 报告 */
+  .report-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .scorebig{text-align:center;padding:12px 0 24px}
+  .scorebig .n{font-size:80px;font-weight:800;color:var(--court);line-height:1}
+  .scorebig .n small{font-size:20px;color:var(--muted);font-weight:400}
+  .scorebig .l{font-size:13px;color:var(--muted);margin-top:8px}
+  .barrow{margin-bottom:18px}
+  .barrow .t{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+  .barrow .track{height:10px;background:#e8eeeb;border-radius:10px;overflow:hidden}
+  .barrow .track>i{display:block;height:100%;border-radius:10px}
+  .g-good{background:var(--court)} .g-mid{background:#d69a2c} .g-low{background:var(--danger)}
+  .g-none{background:repeating-linear-gradient(45deg,#e8eeeb,#e8eeeb 7px,#dfe7e3 7px,#dfe7e3 14px)}
+  .pres{counter-reset:pr;list-style:none}
+  .pres li{display:flex;gap:12px;align-items:flex-start;font-size:14px;padding:12px 0;border-bottom:1px solid var(--line);line-height:1.6}
+  .pres li:last-child{border-bottom:none}
+  .pres li::before{counter-increment:pr;content:counter(pr);width:26px;height:26px;border-radius:8px;background:var(--court-l);color:var(--court);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+
+  /* 弱项诊断 */
+  .weak{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;display:flex;gap:12px;align-items:flex-start}
+  .weak .wi{width:38px;height:38px;border-radius:11px;background:#fdf0e8;color:#c0652b;display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+  .weak .wb{flex:1;min-width:0}
+  .weak .wb b{font-size:14px}
+  .weak .wb p{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:3px}
+  .weak .go{font-size:12px;color:var(--court);font-weight:700;cursor:pointer;white-space:nowrap;background:var(--court-l);padding:7px 11px;border-radius:9px;align-self:center}
+  .weak .go:hover{background:#d8ecdf}
+
+  /* 训练计划 */
+  .planhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .planhead h3{font-size:18px}
+  .weekgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:20px}
+  .day{background:#fff;border:1.5px solid var(--line);border-radius:13px;padding:12px 6px;text-align:center;min-height:82px;cursor:pointer;transition:.15s}
+  .day:hover{border-color:#a9cfc0}
+  .day.on{border-color:var(--court);background:var(--court-l)}
+  .day .dw{font-size:11px;color:var(--muted)}
+  .day .dd{font-size:20px;font-weight:800;margin:5px 0;color:var(--ink)}
+  .day.has:after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:var(--ball-d);margin:0 auto}
+  .task{background:#fff;border-radius:14px;padding:15px 17px;margin-bottom:10px;display:flex;align-items:center;gap:13px;box-shadow:var(--shadow)}
+  .task.done{opacity:.55}
+  .task.done .tt{text-decoration:line-through}
+  .task .chk{width:24px;height:24px;border:2px solid #b9c9c1;border-radius:7px;flex:none;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;font-weight:800}
+  .task.done .chk{background:var(--court);border-color:var(--court)}
+  .task .tb{flex:1;min-width:0}
+  .task .tt{font-size:14px;font-weight:600}
+  .task .td{font-size:12px;color:var(--muted);margin-top:3px}
+  .task .tag{font-size:11px;background:var(--court-l);color:var(--court);padding:3px 9px;border-radius:7px;white-space:nowrap}
+  .planempty{text-align:center;color:var(--muted);padding:26px;font-size:13px;background:#fff;border-radius:14px}
+
+  /* 导出按钮组 */
+  .exportrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .exportrow .btn{flex:1;min-width:150px}
+  .printonly{display:none}
+  @media print{
+    .sidebar,.tabbar,.onboard,.phead,.exportrow,#toast,.modal{display:none!important}
+    .app{display:block}.main{padding:0;max-width:none}.page{display:none!important}
+    #p-report{display:block!important}
+    .card,.advice{box-shadow:none;border:1px solid #ddd;break-inside:avoid}
+    body{background:#fff}
+  }
+
+  /* 历史 */
+  .chartbox{background:#fff;border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:var(--shadow)}
+  .chartbox canvas{width:100%;height:300px;display:block}
+  .hist{background:#fff;border-radius:14px;padding:18px 20px;margin-bottom:10px;display:flex;align-items:center;gap:16px;box-shadow:var(--shadow)}
+  .hist .dt{font-size:12px;color:var(--muted)}
+  .hist b{font-size:15px}
+  .hist .sc{font-size:28px;font-weight:800;color:var(--court)}
+  .hist .grow{margin-left:auto;font-size:12px;color:var(--court);background:var(--court-l);padding:5px 11px;border-radius:9px;font-weight:600}
+  .empty{text-align:center;color:var(--muted);padding:40px;font-size:14px}
+
+  /* 档案 */
+  .prof-head{display:flex;align-items:center;gap:18px}
+  .prof-head .av{width:70px;height:70px;border-radius:20px;background:var(--court);color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:800;flex:none}
+  .prof-head h2{font-size:22px}
+  .prof-head small{color:var(--muted);font-size:13px}
+
+  /* 动作库 */
+  .libfilter{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:20px}
+  .libfilter .f{border:1.5px solid var(--line);background:#fff;border-radius:20px;padding:8px 17px;font-size:13px;cursor:pointer;color:var(--muted);transition:.15s}
+  .libfilter .f:hover{border-color:#a9cfc0}
+  .libfilter .f.on{background:var(--court);border-color:var(--court);color:#fff;font-weight:700}
+  .libgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .libcard{background:#fff;border-radius:16px;padding:20px;box-shadow:var(--shadow);cursor:pointer;border:1.5px solid transparent;transition:.16s}
+  .libcard:hover{border-color:#a9cfc0;transform:translateY(-2px);box-shadow:0 8px 22px rgba(20,50,40,.1)}
+  .libcard .lh{display:flex;align-items:center;gap:12px}
+  .libcard .ico{width:44px;height:44px;border-radius:13px;background:var(--court-l);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+  .libcard h3{font-size:17px}
+  .libcard .lvtag{font-size:11px;color:var(--court);background:var(--court-l);padding:2px 8px;border-radius:6px;margin-left:8px;font-weight:600}
+  .libcard .sum{font-size:13px;color:var(--muted);margin-top:11px;line-height:1.65;min-height:42px}
+  .libcard .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:13px}
+  .libcard .tags span{font-size:11px;background:#f1f6f3;color:#5a7168;padding:3px 9px;border-radius:6px}
+  .libmeta{font-size:12px;color:var(--muted);margin-bottom:14px}
+
+  /* 通用弹层 */
+  .modal{position:fixed;inset:0;background:rgba(10,28,22,.5);display:none;align-items:center;justify-content:center;z-index:120;padding:20px}
+  .modal.on{display:flex}
+  .modal-box{background:#fff;border-radius:20px;width:100%;max-width:600px;max-height:84vh;overflow-y:auto;padding:28px}
+  .modal-box .mh{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+  .modal-box h2{font-size:23px}
+  .modal-box .x{border:none;background:#f1f5f3;width:34px;height:34px;border-radius:10px;font-size:20px;color:var(--muted);cursor:pointer;flex:none;line-height:1}
+  .modal-box h4{font-size:14px;margin:20px 0 9px;color:var(--court)}
+  .modal-box ul{list-style:none}
+  .modal-box li{font-size:14px;line-height:1.7;padding:8px 0 8px 22px;position:relative;border-bottom:1px solid var(--line)}
+  .modal-box li:last-child{border-bottom:none}
+  .modal-box li::before{content:"";position:absolute;left:4px;top:16px;width:7px;height:7px;border-radius:50%;background:var(--ball-d)}
+  .errrow{display:flex;gap:12px;font-size:13.5px;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.6}
+  .errrow:last-child{border-bottom:none}
+  .errrow .bad{color:var(--danger);font-weight:600;flex:1}
+  .errrow .good{color:var(--court);flex:1}
+  .errrow .arr{color:#b9c4bf;flex:none}
+  .kv{display:grid;grid-template-columns:76px 1fr;gap:8px 12px;font-size:13.5px;line-height:1.6}
+  .kv .k{color:var(--muted);font-weight:600}
+  .inpt{border:1.5px solid var(--line);border-radius:11px;padding:12px 14px;font-size:14px;outline:none;background:#fff;color:var(--ink)}
+  .inpt:focus{border-color:var(--court)}
+
+  /* 移动底部导航 */
+  .tabbar{display:none}
+
+  .toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:14px;padding:13px 22px;border-radius:24px;opacity:0;transition:.25s;z-index:100;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media(max-width:820px){
+    .sidebar{display:none}
+    .main{padding:24px 18px 90px;max-width:none}
+    .phead h1{font-size:26px}
+    .grid2,.report-grid,.exercises{grid-template-columns:1fr}
+    .metrics{gap:9px}
+    .metric{padding:15px 8px}
+    .metric .v{font-size:24px}
+    .ob-card{padding:26px 22px}
+    .ob-h{font-size:28px}
+    .camview{height:340px}
+    .camview svg{height:300px}
+    .weekgrid{gap:4px}
+    .day{padding:10px 2px;min-height:74px}
+    .day .dd{font-size:17px}
+    .metinfo{grid-template-columns:1fr}
+    .tabbar{display:flex;position:fixed;bottom:0;left:0;right:0;height:66px;background:#fff;border-top:1px solid var(--line);z-index:50;padding-bottom:env(safe-area-inset-bottom)}
+    .tabbar .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10px;color:var(--muted);cursor:pointer;white-space:nowrap}
+    .tabbar .tab.on{color:var(--court);font-weight:700}
+    .tabbar .tab svg{width:21px;height:21px}
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== 引导 ===== -->
+<div class="onboard" id="onboard">
+  <div class="onboard-inner">
+    <div class="ob-logo">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#d6f24a" stroke-width="2"/><path d="M4 9c4 2 12 2 16 0M4 15c4-2 12-2 16 0" stroke="#d6f24a" stroke-width="1.4"/></svg></div>
+      <div><b>网球 AI 助教</b><small>TENNIS COACH</small></div>
+    </div>
+    <div class="ob-card">
+      <!-- 启动 -->
+      <div id="ob-splash">
+        <div class="ob-h">你的私人<br><em>网球助教</em></div>
+        <div class="ob-sub">从热身到复盘，一节不落。<br>手机 + 发球机，把专业训练带上球场。</div>
+        <div class="advice green" style="margin-bottom:24px"><b>首版设定</b><p>60 分钟完整训练课 · 从正手起步（可切反手/发球）· 发球机试点</p></div>
+        <button class="btn" onclick="obGo('level')">开始体验</button>
+        <button class="btn ghost sm" style="margin-top:12px" onclick="restoreDemo()">恢复演示数据</button>
+      </div>
+      <!-- 等级 -->
+      <div id="ob-level" class="hidden">
+        <div class="ob-h" style="font-size:28px">你的水平？</div>
+        <div class="ob-sub">按 NTRP 标准选择，接下来用三道题帮你校准。</div>
+        <div class="levelgrid" id="levelGrid"></div>
+        <button class="btn" id="levelNext" disabled onclick="toCalibrate()">下一步</button>
+      </div>
+      <!-- 校准 -->
+      <div id="ob-calibrate" class="hidden">
+        <div class="qhead"><b>水平校准</b><span id="qStep"></span></div>
+        <div class="bar"><i id="qBar" style="width:0"></i></div>
+        <div class="qtitle" id="qTitle"></div>
+        <div id="qOpts"></div>
+        <button class="btn" id="qNext" disabled onclick="nextQuestion()">下一题</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 应用 ===== -->
+<div class="app hidden" id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#d6f24a" stroke-width="2"/><path d="M4 9c4 2 12 2 16 0M4 15c4-2 12-2 16 0" stroke="#d6f24a" stroke-width="1.4"/></svg></div>
+      <div><b>网球 AI 助教</b><small>TENNIS COACH</small></div>
+    </div>
+    <nav class="nav" id="sideNav">
+      <a data-t="home" onclick="tab('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>首页</a>
+      <a data-t="prepare" onclick="tab('prepare')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>训练</a>
+      <a data-t="lesson" onclick="tab('lesson')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12v16l-6-4-6 4z"/></svg>课程</a>
+      <a data-t="plan" onclick="tab('plan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 10h18"/></svg>计划</a>
+      <a data-t="library" onclick="tab('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>动作库</a>
+      <a data-t="history" onclick="tab('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>进步</a>
+      <a data-t="profile" onclick="tab('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>我的</a>
+    </nav>
+    <div class="side-foot">
+      <span class="lv" id="sideLevel">NTRP 3.0</span>
+      <p>数据保存在本机浏览器<br>刷新页面不会丢失</p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 首页 -->
+    <section class="page on" id="p-home">
+      <div class="phead"><h1>下午好，球友 👋</h1><p>今天也来进步一点点</p></div>
+      <div class="hero">
+        <span class="tag">今日课程 · 60 分钟</span>
+        <h2 id="heroTitle">正手基础训练</h2>
+        <p>热身激活 → 技术训练 → 对抗应用 → 冷身放松<br>一节完整的专业训练课，从拍球开始到复盘结束。</p>
+        <button class="btn sm" onclick="tab('prepare')">开始今日训练 →</button>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="v" id="mCount">0</div><div class="l">累计训练</div></div>
+        <div class="metric"><div class="v" id="mAvg">--</div><div class="l">平均评分</div></div>
+        <div class="metric"><div class="v" id="mStreak">0</div><div class="l">连续天数</div></div>
+      </div>
+      <div class="sechead">快速入口</div>
+      <div class="mini" onclick="tab('plan')"><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="#0d7a5f" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 10h18"/></svg></div><div><b>训练计划</b><small id="homePlanTip">下一次复测任务</small></div><span class="chev">›</span></div>
+      <div class="mini" onclick="tab('history')"><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="#0d7a5f" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><div><b>进步曲线</b><small>看看这段时间的成长</small></div><span class="chev">›</span></div>
+      <div class="mini" onclick="tab('profile')"><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="#0d7a5f" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></div><div><b>我的档案</b><small>等级、目标与设备</small></div><span class="chev">›</span></div>
+    </section>
+
+    <!-- 准备 -->
+    <section class="page" id="p-prepare">
+      <div class="phead"><h1>课程准备</h1><p>60 分钟 · 首版从正手起步，你可以随时切换</p></div>
+      <div class="grid2">
+        <div>
+          <div class="card">
+            <div class="sechead" style="margin-top:0">① 选择训练动作</div>
+            <div class="chips" id="actionChips"></div>
+            <div class="sechead">② 连接设备（可选）</div>
+            <div class="chips" id="deviceChips"></div>
+          </div>
+          <div id="deviceNote" class="advice green">
+            <b>发球机试点</b>
+            <p>连接后课程自动下发喂球参数（频率 / 速度 / 旋转 / 落点），训练可复现。未连接也能用纯视频完成课程。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="sechead" style="margin-top:0">③ 课程流程 · 60 分钟</div>
+          <div class="flowrow"><span class="k">热身激活</span><b>8 分钟</b><span class="muted small" style="margin-left:auto">关节动态拉伸</span></div>
+          <div class="flowrow"><span class="k">技术训练</span><b>30 分钟</b><span class="muted small" style="margin-left:auto">分解到完整</span></div>
+          <div class="flowrow"><span class="k">对抗应用</span><b>14 分钟</b><span class="muted small" style="margin-left:auto">落点与计分</span></div>
+          <div class="flowrow"><span class="k">冷身放松</span><b>8 分钟</b><span class="muted small" style="margin-left:auto">拉伸与小结</span></div>
+          <button class="btn ball" style="margin-top:22px" onclick="startLesson()">开始 60 分钟训练 →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 课程 -->
+    <section class="page" id="p-lesson">
+      <div class="phead between"><div><h1>训练进行中</h1><p>跟着节奏走完每个阶段</p></div><span class="badge" id="lessonLevel" style="background:var(--court);color:#fff;font-size:12px;font-weight:700;padding:6px 13px;border-radius:20px"></span></div>
+      <div class="stagebar" id="stageBar"></div>
+      <div id="stageContent"></div>
+    </section>
+
+    <!-- 分析 -->
+    <section class="page" id="p-analyze">
+      <div class="phead"><h1>动作分析</h1><p>上传一段挥拍视频，AI 提取关键点并生成可执行的动作处方</p></div>
+
+      <div id="analyzeSetup">
+        <div class="card">
+          <div class="sechead" style="margin-top:0">① 上传挥拍视频 <span>本地演示 · 不上传服务器</span></div>
+          <div class="uploadzone" id="uploadZone" onclick="$('videoInput').click()">
+            <div class="ui">🎬</div><b>点击选择一段挥拍视频</b>
+            <small>支持 mp4 / mov / webm，建议侧面视角、全身入镜、光线充足</small>
+          </div>
+          <input type="file" id="videoInput" accept="video/*" class="hidden" onchange="onVideoPick(event)">
+          <div class="videobox" id="videobox"><video id="theVideo" controls playsinline></video></div>
+          <div class="advice green" style="margin:12px 0 0"><b>拍摄小贴士</b><p>手机固定在侧面 45°，全身入镜，拍到完整引拍到随挥；每段 6–10 秒。当前为本地演示：视频只在你的浏览器播放，不会上传。</p></div>
+        </div>
+        <div class="card">
+          <div class="sechead" style="margin-top:0">② AI 会分析这些指标 <span>点击查看说明</span></div>
+          <div class="metinfo" id="metricInfo"></div>
+        </div>
+        <button class="btn ball" style="margin-top:6px" onclick="startAnalysisFlow()">开始 AI 分析 →</button>
+      </div>
+
+      <div id="analyzeBox" class="analyzing hidden">
+        <div class="spin"></div><h3>AI 正在分析挥拍</h3><p id="analyzeMsg">提取人体关键点…</p>
+      </div>
+
+      <div id="analyzeDone" class="hidden">
+        <div class="camview">
+          <div class="camtag">骨架追踪 · 演示结果</div>
+          <svg viewBox="0 0 200 300" width="190" height="280">
+            <g stroke="#d6f24a" stroke-width="3" fill="none" stroke-linecap="round">
+              <line x1="100" y1="60" x2="100" y2="130"/><line x1="70" y1="80" x2="130" y2="92"/>
+              <line x1="100" y1="130" x2="78" y2="190"/><line x1="100" y1="130" x2="128" y2="188"/>
+              <line x1="78" y1="190" x2="72" y2="250"/><line x1="128" y1="188" x2="136" y2="248"/>
+              <line x1="70" y1="80" x2="46" y2="128"/><line x1="130" y1="92" x2="168" y2="110"/>
+            </g>
+            <g fill="#fff" stroke="#0d7a5f" stroke-width="2">
+              <circle cx="100" cy="60" r="6"/><circle cx="70" cy="80" r="5"/><circle cx="130" cy="92" r="5"/>
+              <circle cx="100" cy="130" r="6"/><circle cx="78" cy="190" r="5"/><circle cx="128" cy="188" r="5"/>
+              <circle cx="46" cy="128" r="4"/><circle cx="168" cy="110" r="6" fill="#ff6b6b"/>
+            </g>
+            <text x="148" y="100" fill="#ff6b6b" font-size="10">击球点</text>
+          </svg>
+        </div>
+        <div class="advice" style="margin-top:18px"><b>本次可信度说明</b><p>已识别 4 项关键指标；1 项（随挥完整性）因画面遮挡未检测到，已标记为「未检测到」而非默认合格。</p></div>
+        <button class="btn ghost sm" style="margin-top:16px" onclick="backToSetup()">重新上传 / 换个视角</button>
+        <button class="btn" style="margin-top:10px" onclick="resumeLesson()">继续训练 →</button>
+      </div>
+    </section>
+
+    <!-- 报告 -->
+    <section class="page" id="p-report">
+      <div class="phead"><h1>训练报告</h1><p id="reportMeta">正手基础训练 · 60 分钟</p></div>
+      <div class="report-grid">
+        <div class="card">
+          <div class="scorebig"><div class="n" id="repScore">78<small> 分</small></div><div class="l">较上次 <span style="color:var(--court);font-weight:700">+4</span></div></div>
+          <div class="barrow"><div class="t"><span>肩髋扭转角度</span><b>32° / 目标 ≥35°</b></div><div class="track"><i class="g-mid" style="width:78%"></i></div></div>
+          <div class="barrow"><div class="t"><span>重心转移</span><b>良好</b></div><div class="track"><i class="g-good" style="width:85%"></i></div></div>
+          <div class="barrow"><div class="t"><span>击球点位置</span><b>偏后 4cm</b></div><div class="track"><i class="g-mid" style="width:65%"></i></div></div>
+          <div class="barrow"><div class="t"><span>随挥完整性</span><b class="muted">未检测到</b></div><div class="track"><i class="g-none" style="width:100%"></i></div></div>
+        </div>
+        <div>
+          <div class="advice"><b>AI 教练建议</b><p id="repAdvice">你转体偏晚，下肢发力不足。击球瞬间肩髋扭转只有 32°，比目标少约 3°；击球点比理想位置偏后 4cm，导致借力不足。建议下一阶段把注意力放在「早点转髋、迎前击球」。</p></div>
+          <div class="card"><div class="sechead" style="margin-top:0">下一步动作处方 <span id="rxLevel"></span></div><ol class="pres" id="rxList"></ol></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:2px">
+        <div class="sechead" style="margin-top:0">🔍 弱项诊断 <span>点「看动作」直达对应技术要点</span></div>
+        <div id="weakList"></div>
+      </div>
+      <div class="exportrow">
+        <button class="btn ghost" onclick="copyReport()">复制文字报告</button>
+        <button class="btn ghost" onclick="window.print()">打印 / 存为 PDF</button>
+      </div>
+      <button class="btn" style="margin-top:10px" onclick="finishSession()">完成训练并保存</button>
+    </section>
+
+    <!-- 动作库 -->
+    <section class="page" id="p-library">
+      <div class="phead"><h1>动作库</h1><p>按等级整理的技术动作百科，点开卡片看要点、常见错误与纠正方法</p></div>
+      <div class="libfilter" id="libFilter"></div>
+      <div class="libmeta" id="libMeta"></div>
+      <div class="libgrid" id="libGrid"></div>
+    </section>
+
+    <!-- 训练计划 -->
+    <section class="page" id="p-plan">
+      <div class="phead"><h1>训练计划</h1><p>报告里的动作处方会自动排进计划，勾选完成记录进度</p></div>
+      <div class="card">
+        <div class="planhead"><h3 id="planWeekTitle">本周安排</h3><button class="btn ghost sm" onclick="openAddTask()">+ 添加任务</button></div>
+        <div class="weekgrid" id="weekGrid"></div>
+        <div class="sechead" style="margin-top:0" id="planDayTitle">当天任务</div>
+        <div id="taskList"></div>
+      </div>
+      <div class="advice green"><b>闭环说明</b><p>每次训练完成后，处方会生成下一次的复测任务。弱项改善后计划会自动提示升级目标；连续未完成的项建议降量，避免硬练受伤。</p></div>
+    </section>
+
+    <!-- 历史 -->
+    <section class="page" id="p-history">
+      <div class="phead"><h1>进步曲线</h1><p>每次训练都是一次复测</p></div>
+      <div class="chartbox"><canvas id="lineChart"></canvas></div>
+      <div class="sechead">训练记录</div>
+      <div id="histList"></div>
+    </section>
+
+    <!-- 档案 -->
+    <section class="page" id="p-profile">
+      <div class="phead"><h1>我的档案</h1><p>等级、目标与设备</p></div>
+      <div class="card">
+        <div class="prof-head"><div class="av">球</div><div><h2>球友</h2><small>NTRP <span id="profLevel">3.0</span></small></div></div>
+      </div>
+      <div class="mini" onclick="obGo('level')"><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="#0d7a5f" stroke-width="2"><path d="M12 3l9 5-9 5-9-5 9-5zM3 12l9 5 9-5"/></svg></div><div><b>水平等级</b><small id="profLevelDesc">当前 3.0 · 点击重新校准</small></div><span class="chev">›</span></div>
+      <div class="mini"><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="#0d7a5f" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3"/></svg></div><div><b>设备连接</b><small id="profDevice">发球机试点 · 未连接</small></div><span class="chev">›</span></div>
+      <div class="mini"><div class="ci"><svg viewBox="0 0 24 24" fill="none" stroke="#0d7a5f" stroke-width="2"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div><div><b>训练目标</b><small>提升正手稳定性</small></div><span class="chev">›</span></div>
+      <button class="btn ghost sm" style="margin-top:20px" onclick="resetAll()">重置演示数据</button>
+    </section>
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <div class="tab on" data-t="home" onclick="tab('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>首页</div>
+    <div class="tab" data-t="prepare" onclick="tab('prepare')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>训练</div>
+    <div class="tab" data-t="lesson" onclick="tab('lesson')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 4h12v16l-6-4-6 4z"/></svg>课程</div>
+    <div class="tab" data-t="plan" onclick="tab('plan')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4m8-4v4M3 10h18"/></svg>计划</div>
+    <div class="tab" data-t="library" onclick="tab('library')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>动作库</div>
+    <div class="tab" data-t="history" onclick="tab('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>进步</div>
+    <div class="tab" data-t="profile" onclick="tab('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>我的</div>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 通用弹层 -->
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+  <div class="modal-box" id="modalBox"></div>
+</div>
+
+<script>
+/* ===== 数据 ===== */
+const LEVELS=[
+ {n:'1.0',d:'初次触球，握拍与球感未建立'},{n:'1.5',d:'能颠球与对墙，击球无规律'},
+ {n:'2.0',d:'能慢速对拉，动作不稳定'},{n:'2.5',d:'能稳定对打，开始有落点意识'},
+ {n:'3.0',d:'正反手可控，发球进区'},{n:'3.5',d:'击球有深度，开始有战术意图'},
+ {n:'4.0',d:'击球可靠，有稳定制胜分'},{n:'4.5',d:'有武器球，能阅读对手'},
+ {n:'5.0',d:'稳定一致，能针对弱点'},{n:'5.0+',d:'竞技级，接近专业'}
+];
+const QSETS={
+ low:[{q:'能否连续颠球 30 次不中断？',o:['轻松做到','偶尔可以','做不到']},{q:'能否对墙连续击球 20 次？',o:['轻松做到','偶尔可以','做不到']},{q:'握拍方式是否正确稳定？',o:['比较标准','不太确定','完全不会']}],
+ mid:[{q:'能否稳定对拉 10 个回合？',o:['可以','有时可以','很难']},{q:'10 个发球能否 6 个进对角发球区？',o:['可以','有时可以','很难']},{q:'移动中能否打到对方底线附近？',o:['可以','有时可以','很难']}],
+ high:[{q:'比赛中能否稳定打出制胜分？',o:['经常','偶尔','很少']},{q:'能否按既定战术执行一整局？',o:['可以','部分可以','很难']},{q:'是否接受过系统训练或有赛事成绩？',o:['有','有一点','没有']}]
+};
+const ACTIONS=[{id:'forehand',name:'正手',rec:true},{id:'backhand',name:'反手',rec:false},{id:'serve',name:'发球',rec:false}];
+const DEVICES=[{id:'camera',name:'仅手机视频',rec:false},{id:'machine',name:'视频 + 发球机',rec:true}];
+const STAGES=[
+ {name:'热身激活',time:'8 分钟',sub:'关节动态拉伸与球感激活',ex:[['绕肩与转体','前后绕肩各 15 次，配合躯干左右转体'],['髋踝激活','弓步转髋 + 踝关节绕环，各 12 次'],['原地挥拍','徒手正手挥拍 20 次，感受转髋引领'],['分腿垫步','轻松垫步 + 小碎步移动 1 分钟']]},
+ {name:'技术训练',time:'30 分钟',sub:'从分解到完整，定点到移动',ex:[['动作示范','观看正手标准动作，注意击球点与随挥'],['分解练习','引拍→转体→击球→随挥，慢速 3 组 × 10 次'],['定点多球','喂球正手斜线 3 组 × 15 球'],['拍摄分析','拍摄 6 次挥拍，AI 生成骨架与指标报告']]},
+ {name:'对抗应用',time:'14 分钟',sub:'把动作放进真实回合',ex:[['落点挑战','正手打斜线深球，连续 10 球进指定区域'],['情景模拟','一正一反组合，模拟比赛回合'],['计分对抗','简短计分练习，关注动作稳定性']]},
+ {name:'冷身放松',time:'8 分钟',sub:'拉伸恢复与训练小结',ex:[['重点拉伸','肩袖、前臂、髋屈肌、小腿各 30 秒'],['呼吸回落','缓慢深呼吸，心率逐步恢复'],['训练小结','查看今日评分与下一步动作处方']]}
+];
+const ACT={forehand:'正手',backhand:'反手',serve:'发球'};
+
+/* ===== 动作库数据（按 NTRP 分级） ===== */
+const LIBRARY=[
+ {id:'racket',name:'握拍与准备姿势',lv:'1.0+',ico:'🤚',
+  sum:'一切动作的起点。正确的握拍和准备姿势决定后续发力链是否顺畅。',
+  keys:['半西方式握拍：虎口对准拍柄第 3 条棱，松握（能转动拍柄）','准备时双脚略宽于肩，膝盖微屈，重心在前脚掌','拍头高于手腕，非持拍手扶拍颈','击球后迅速回到准备姿势'],
+  errs:[['握拍太紧、手臂僵硬','提醒「像握鸡蛋」，击球瞬间才收紧'],['重心坐在后脚跟','前脚掌着地、膝盖弯曲，做分腿垫步练习']],
+  mets:['握拍稳定性','准备姿势']},
+ {id:'forehand',name:'正手击球',lv:'1.0+',ico:'🎾',
+  sum:'最自然的挥拍动作，零基础从这里起步，先建立球感与击球点概念。',
+  keys:['侧身引拍，拍头高于来球，非持拍手指向来球','蹬地转髋带动手臂，击球点落在身体侧前方腰高','击球瞬间拍面稳定，随挥送至左肩上方','完整动作：引拍→转体→击球→随挥→回位'],
+  errs:[['只抡手臂、没有转髋','徒手挥拍 20 次，只做转髋带臂，不加球'],['击球点太靠后、借不上力','对墙练习时刻意迎前，在身体侧前方击球'],['随挥突然制动','随挥到左肩上方再收拍，避免肘部急停']],
+  mets:['肩髋扭转角度','击球点位置','随挥完整性']},
+ {id:'backhand',name:'双手反手',lv:'2.0+',ico:'🔁',
+  sum:'稳定性优于单反，适合大多数爱好者；关键是转体与非主导手发力。',
+  keys:['双手握拍，非主导手在下、主导手在上','侧身充分，肩线转正，拍头后引','击球点在身体侧前方，重心从后脚转到前脚','随挥向前上方送出，非主导手主导收拍'],
+  errs:[['侧身不足、面对来球硬打','加强转体练习，引拍时让肩膀对着边线'],['只用手腕「甩」球','固定手腕，用转体与重心带动']],
+  mets:['肩髋扭转角度','重心转移']},
+ {id:'serve',name:'发球',lv:'2.5+',ico:'🎯',
+  sum:'唯一完全由自己控制的击球。抛球稳定与发力顺序是两大核心。',
+  keys:['抛球稳定：每次抛到同一高点，球在身体前方','「奖杯姿势」蓄力，拍头下垂，重心在后脚','蹬地→转体→挥臂→击球，顺序不能颠倒','击球后在场内落地，快速回位'],
+  errs:[['抛球忽高忽低','对镜抛球练习，固定参照物，连续 50 次'],['只用手臂推球、没有蹬地转体','先练无球挥臂，体会蹬地把身体「送」上去'],['一发二发动作相同','一发全力、二发加旋转，用同一套动作节奏']],
+  mets:['抛球稳定性','击球点高度','发球进区率']},
+ {id:'volley',name:'截击',lv:'3.0+',ico:'🥅',
+  sum:'网前主动得分手段，动作要短、要稳，靠对手的球速借力。',
+  keys:['站位在网前 1–2 米，拍头高于手腕','短促挡击，几乎不引拍，拍面挡住来球','击球点在前方，重心向前压','随挥短，立刻准备下一拍'],
+  errs:[['引拍过大、动作太慢','想象「墙」在面前，把球挡回去即可'],['拍头低于球、容易下网','保持拍头高于手腕，握拍略紧']],
+  mets:['击球点位置','拍面稳定性']},
+ {id:'topspin',name:'上旋正手',lv:'3.5+',ico:'🌀',
+  sum:'现代正手的核心武器，用刷球产生上旋，兼顾力量与容错。',
+  keys:['低到高的挥拍轨迹，拍面从后下方刷过球体','击球点在身体侧前方的腰膝之间','充分转髋，手臂放松加速','随挥绕过肩膀，拍头落到身体另一侧'],
+  errs:[['只「推」不「刷」，球平且出界','想象拍面是刷子，从球的后下方往上刷'],['击球点过低、球容易下网','提前移动到位，把击球点留在腰高']],
+  mets:['挥拍轨迹','肩髋扭转角度','上旋量']},
+ {id:'lob',name:'挑高球与放小球',lv:'3.5+',ico:'🎈',
+  sum:'改变节奏的战术球，用突然的高度或短球打乱对手站位。',
+  keys:['挑高球：拍面略后仰，低到高充分随挥，球越过对手头顶','放小球：击球瞬间减速、拍面打开，球刚过网就下坠','两者都要隐藏意图，动作前半段与正常击球一致','放小球后立刻上网准备截击'],
+  errs:[['动作太明显、被对手提前预判','保持相同的引拍，只在击球瞬间改变'],['挑高球高度不够、被扣杀','宁可高一点，落在底线附近更安全']],
+  mets:['击球点位置','落点控制']},
+ {id:'return',name:'接发球',lv:'4.0+',ico:'⚡',
+  sum:'比赛中第一拍的攻防转换，重点是预判与提前准备。',
+  keys:['站位根据对手发球调整，接一发靠后、二发靠前','对手触球瞬间做分腿垫步，重心下沉','动作紧凑，借力回球，优先回到场内','观察对手抛球与拍面，提前判断落点'],
+  errs:[['站太远、反应慢','一发站在底线后 1 米内，逐步前移'],['接发球想一拍制胜、失误多','先把球回到场地中央，再找机会进攻']],
+  mets:['反应启动','回球深度']}
+];
+const LIB_FILTERS=[{id:'all',name:'全部'},{id:'base',name:'入门 1.0–2.5'},{id:'mid',name:'进阶 3.0–3.5'},{id:'high',name:'高级 4.0+'},{id:'mine',name:'适合我的等级'}];
+function libTierOf(lv){const v=parseFloat(lv);return v<=2.5?'base':(v<=3.5?'mid':'high')}
+let libFilter='all';
+
+/* ===== 分析指标说明 ===== */
+const METRIC_INFO=[
+ {id:'hip',name:'肩髋扭转角度',desc:'引拍到击球瞬间，肩线与髋线的夹角。反映下肢与躯干的发力传导。',std:'3.0 目标 ≥35°，4.0 目标 ≥45°',err:'只抡手臂、髋部不动，发力脱节',fix:'徒手做「转髋带臂」分解练习 3 组 × 10 次',val:'32° / 目标 ≥35°'},
+ {id:'weight',name:'重心转移',desc:'击球过程中重心由后脚向前脚的转移幅度，决定力量是否来自全身。',std:'重心位移 ≥ 肩宽的 60%',err:'重心留在后脚，只靠手臂推球',fix:'蹬地转体练习，感受前脚掌承重',val:'良好'},
+ {id:'point',name:'击球点位置',desc:'球拍触球瞬间，球相对身体的位置（前后 / 高低）。',std:'身体侧前方、腰高为佳',err:'击球点偏后，借不上力且易出界',fix:'对墙练习，刻意迎前在侧前方击球',val:'偏后 4cm'},
+ {id:'follow',name:'随挥完整性',desc:'击球后球拍继续送出的轨迹与收拍位置，影响控球与肩肘安全。',std:'随挥至异侧肩上方再收拍',err:'击球后急停随挥，肘部承受冲击',fix:'慢速完整挥拍，拍头绕过肩膀',val:'未检测到'}
+];
+function renderMetricInfo(){
+  $('metricInfo').innerHTML=METRIC_INFO.map(m=>`<div class="mi" onclick="openMetric('${m.id}')"><b>${m.name}</b><p class="v">${m.val}</p><p>${m.desc.slice(0,32)}…</p></div>`).join('');
+}
+function openMetric(id){
+  const m=METRIC_INFO.find(x=>x.id===id);if(!m)return;
+  $('modalBox').innerHTML=`
+    <div class="mh"><div><h2>📊 ${m.name}</h2><div class="muted small">本次结果：<b style="color:var(--court)">${m.val}</b></div></div><button class="x" onclick="closeModal()">×</button></div>
+    <h4>它是什么</h4><p class="small" style="line-height:1.7">${m.desc}</p>
+    <div class="kv" style="margin-top:16px">
+      <span class="k">达标标准</span><span>${m.std}</span>
+      <span class="k">常见错误</span><span style="color:var(--danger)">${m.err}</span>
+      <span class="k">纠正方法</span><span style="color:var(--court)">${m.fix}</span>
+    </div>`;
+  $('modal').classList.add('on');
+}
+
+let S={level:null,calLevel:null,action:'forehand',device:'camera',stage:0,qIdx:0,qAns:[],history:load('hist')||[],plan:load('plan')||[],planDay:0,timer:null,sec:0};
+
+/* ===== 弱项诊断：指标 → 动作库映射 ===== */
+const WEAK_MAP={
+ hip:{name:'肩髋扭转不足',val:'32° / 目标 ≥35°',lib:'forehand',tip:'转髋没有带动手臂，发力脱节',fix:'引拍时提前打开髋部'},
+ point:{name:'击球点偏后',val:'偏后 4cm',lib:'topspin',tip:'击球点靠后，借不上力且易出界',fix:'迎前在身体侧前方击球'},
+ follow:{name:'随挥数据缺失',val:'未检测到',lib:'forehand',tip:'画面遮挡，无法确认随挥完整性',fix:'补拍侧面视角确认随挥'}
+};
+function renderWeak(){
+  const list=[
+    {...WEAK_MAP.hip,id:'hip'},
+    {...WEAK_MAP.point,id:'point'},
+    {name:'重心转移良好',val:'达标',lib:'backhand',tip:'这项已达标，可保持',fix:'下次训练继续巩固',ok:true}
+  ];
+  $('weakList').innerHTML=list.map(w=>`<div class="weak">
+    <div class="wi" style="${w.ok?'background:var(--court-l);color:var(--court)':''}">${w.ok?'✓':'⚠'}</div>
+    <div class="wb"><b>${w.name} · ${w.val}</b><p>${w.tip} · ${w.fix}</p></div>
+    <div class="go" onclick="gotoLib('${w.lib}')">看动作 →</div>
+  </div>`).join('');
+}
+function gotoLib(id){
+  tab('library');setLibFilter('all');
+  setTimeout(()=>openLib(id),60);
+}
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function $(id){return document.getElementById(id)}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ===== 引导 ===== */
+function obGo(step){
+  ['splash','level','calibrate'].forEach(s=>$('ob-'+s).classList.toggle('hidden',s!==step));
+  if(step==='level')renderLevels();
+}
+function renderLevels(){
+  $('levelGrid').innerHTML=LEVELS.map(l=>`<div class="lvl ${S.level===l.n?'sel':''}" data-l="${l.n}" onclick="pickLevel('${l.n}')"><div class="n">${l.n}</div><div class="d">${l.d}</div></div>`).join('');
+  $('levelNext').disabled=!S.level;
+}
+function pickLevel(n){S.level=n;document.querySelectorAll('.lvl').forEach(e=>e.classList.toggle('sel',e.dataset.l===n));$('levelNext').disabled=false}
+function qsetFor(n){const v=parseFloat(n);return v<=2?QSETS.low:(v<=3.5?QSETS.mid:QSETS.high)}
+function toCalibrate(){S.qIdx=0;S.qAns=[];renderQuestion();obGo('calibrate')}
+function renderQuestion(){
+  const q=qsetFor(S.level)[S.qIdx];
+  $('qStep').textContent=`第 ${S.qIdx+1} / 3 题`;
+  $('qBar').style.width=((S.qIdx+1)/3*100)+'%';
+  $('qTitle').textContent=q.q;
+  $('qOpts').innerHTML=q.o.map((o,i)=>`<div class="opt ${S.qAns[S.qIdx]===i?'sel':''}" data-i="${i}" onclick="pickOpt(${i})"><span class="radio"></span>${o}</div>`).join('');
+  $('qNext').disabled=true;$('qNext').textContent=S.qIdx===2?'查看结果':'下一题';
+}
+function pickOpt(i){S.qAns[S.qIdx]=i;document.querySelectorAll('.opt').forEach(e=>e.classList.toggle('sel',+e.dataset.i===i));$('qNext').disabled=false}
+function nextQuestion(){
+  if(S.qIdx<2){S.qIdx++;renderQuestion();return}
+  const pass=S.qAns.filter(a=>a===0).length,idx=LEVELS.findIndex(l=>l.n===S.level);
+  let ni=idx;
+  if(pass===3)ni=Math.max(0,idx-1);
+  if(pass===0)ni=Math.min(LEVELS.length-1,idx+1);
+  S.calLevel=LEVELS[ni].n;save('level',S.calLevel);
+  enterApp();toast('等级已校准：'+S.calLevel);
+}
+function enterApp(){
+  $('onboard').classList.add('hidden');$('app').classList.remove('hidden');
+  S.calLevel=S.calLevel||load('level')||'3.0';
+  renderHome();tab('home');
+}
+
+/* ===== 训练计划 ===== */
+function dateKey(d){const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+function weekDates(){
+  const now=new Date(),mon=new Date(now);mon.setDate(now.getDate()-((now.getDay()+6)%7));mon.setHours(0,0,0,0);
+  return Array.from({length:7},(_,i)=>{const d=new Date(mon);d.setDate(mon.getDate()+i);return d});
+}
+const WD=['一','二','三','四','五','六','日'];
+function renderPlan(){
+  const days=weekDates();
+  $('planWeekTitle').textContent=`${days[0].getMonth()+1}/${days[0].getDate()} – ${days[6].getMonth()+1}/${days[6].getDate()}`;
+  $('weekGrid').innerHTML=days.map((d,i)=>{
+    const key=dateKey(d);
+    const has=(S.plan||[]).some(t=>t.date===key);
+    return `<div class="day ${has?'has':''} ${i===S.planDay?'on':''}" onclick="pickDay(${i})"><div class="dw">周${WD[i]}</div><div class="dd">${d.getDate()}</div></div>`;
+  }).join('');
+  const sel=dateKey(days[S.planDay]);
+  $('planDayTitle').textContent=`${days[S.planDay].getMonth()+1}月${days[S.planDay].getDate()}日 · 任务`;
+  const tasks=(S.plan||[]).filter(t=>t.date===sel);
+  $('taskList').innerHTML=tasks.length?tasks.map(t=>`<div class="task ${t.done?'done':''}">
+    <div class="chk" onclick="toggleTask('${t.id}')">${t.done?'✓':''}</div>
+    <div class="tb"><div class="tt">${t.title}</div><div class="td">${t.desc||''}</div></div>
+    <span class="tag">${t.tag||'处方'}</span>
+  </div>`).join(''):'<div class="planempty">这天没有安排 · 点「添加任务」自己排一个</div>';
+}
+function pickDay(i){S.planDay=i;renderPlan()}
+function toggleTask(id){
+  const t=(S.plan||[]).find(x=>x.id===id);if(!t)return;
+  t.done=!t.done;save('plan',S.plan);renderPlan();
+  toast(t.done?'已完成，继续保持':'已标记未完成');
+  const pending=(S.plan||[]).filter(x=>!x.done&&x.date>=dateKey(new Date())).length;
+  $('homePlanTip').textContent=pending?`${pending} 项待完成`:'本周计划已完成';
+}
+function openAddTask(){
+  const days=weekDates(),d=days[S.planDay];
+  $('modalBox').innerHTML=`
+    <div class="mh"><div><h2>+ 添加训练任务</h2><div class="muted small">${d.getMonth()+1}月${d.getDate()}日 · 周${WD[S.planDay]}</div></div><button class="x" onclick="closeModal()">×</button></div>
+    <h4>选一个动作</h4>
+    <div class="chips">${LIBRARY.map(a=>`<div class="chip" data-a="${a.id}" onclick="pickAddAction('${a.id}')">${a.ico} ${a.name}</div>`).join('')}</div>
+    <div style="margin-top:14px"><label class="small muted">任务内容</label><input id="addTitle" class="inpt" placeholder="例：正手斜线深球 3 组 × 15 球" style="width:100%;margin-top:6px"></div>
+    <button class="btn" style="margin-top:18px" onclick="confirmAddTask()">加入计划</button>`;
+  $('modal').classList.add('on');
+  S._addAction='forehand';
+  document.querySelectorAll('#modalBox .chip').forEach((c,i)=>{if(c.dataset.a==='forehand')c.classList.add('sel')});
+}
+function pickAddAction(id){
+  S._addAction=id;
+  document.querySelectorAll('#modalBox .chip').forEach(c=>c.classList.toggle('sel',c.dataset.a===id));
+}
+function confirmAddTask(){
+  const title=$('addTitle').value.trim();
+  if(!title){toast('请填写任务内容');return}
+  const d=weekDates()[S.planDay];
+  S.plan=S.plan||[];
+  S.plan.push({id:'t'+Date.now(),date:dateKey(d),title,tag:ACT[S._addAction]||'自选',desc:'手动加入',done:false});
+  save('plan',S.plan);closeModal();renderPlan();toast('已加入计划');
+  $('homePlanTip').textContent=(S.plan.filter(x=>!x.done).length)+' 项待完成';
+}
+/* 报告完成后把处方写入计划（未来 3 天） */
+function generatePlanFromReport(){
+  const rx=[
+    {title:'转髋带臂分解练习 3 组 × 10 次',desc:'复测肩髋扭转 ≥35°',tag:'正手',lib:'forehand',offset:1},
+    {title:'对墙迎前击球 20 球',desc:'复测击球点位置',tag:'正手',lib:'forehand',offset:2},
+    {title:'完整挥拍 + 侧面补拍 6 次',desc:'确认随挥完整性',tag:'正手',lib:'forehand',offset:3}
+  ];
+  const base=new Date();
+  rx.forEach((r,i)=>{
+    const d=new Date(base);d.setDate(base.getDate()+r.offset);
+    S.plan.push({id:'r'+Date.now()+i,date:dateKey(d),title:r.title,desc:r.desc,tag:ACT[S.action]||r.tag,done:false,from:'report'});
+  });
+  save('plan',S.plan);
+}
+
+/* ===== 导航 ===== */
+function tab(t){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  $('p-'+t).classList.add('on');
+  document.querySelectorAll('#sideNav a, .tabbar .tab').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
+  window.scrollTo(0,0);
+  if(t==='home')renderHome();
+  if(t==='prepare')renderPrepare();
+  if(t==='plan')renderPlan();
+  if(t==='library')renderLibrary();
+  if(t==='history')renderHistory();
+  if(t==='lesson'&&!$('stageContent').innerHTML)renderStage();
+}
+
+/* ===== 首页 ===== */
+function renderHome(){
+  const lv=S.calLevel||'3.0';
+  $('sideLevel').textContent='NTRP '+lv;
+  $('profLevel').textContent=lv;
+  $('profLevelDesc').textContent='当前 '+lv+' · 点击重新校准';
+  $('profDevice').textContent=S.device==='machine'?'发球机试点 · 已选择':'发球机试点 · 未连接';
+  $('heroTitle').textContent=(ACT[S.action]||'正手')+'基础训练';
+  const h=S.history||[];
+  $('mCount').textContent=h.length;
+  $('mAvg').textContent=h.length?Math.round(h.reduce((a,b)=>a+b.score,0)/h.length):'--';
+  $('mStreak').textContent=h.length?Math.min(h.length,7):0;
+  const pending=(S.plan||[]).filter(x=>!x.done).length;
+  $('homePlanTip').textContent=pending?`${pending} 项待完成`:'暂无待办 · 去计划页添加';
+}
+
+/* ===== 准备 ===== */
+function renderPrepare(){
+  $('actionChips').innerHTML=ACTIONS.map(a=>`<div class="chip ${a.id===S.action?'sel':''}" onclick="pickAction('${a.id}')">${a.name}${a.rec?'<span class="rec">推荐</span>':''}</div>`).join('');
+  $('deviceChips').innerHTML=DEVICES.map(d=>`<div class="chip ${d.id===S.device?'sel':''}" onclick="pickDevice('${d.id}')">${d.name}${d.rec?'<span class="rec">试点</span>':''}</div>`).join('');
+  $('deviceNote').classList.toggle('hidden',S.device!=='machine');
+}
+function pickAction(id){S.action=id;renderPrepare();toast('已选择：'+ACT[id])}
+function pickDevice(id){S.device=id;renderPrepare();toast(id==='machine'?'发球机已就绪（模拟）':'使用纯视频模式')}
+
+/* ===== 动作库 ===== */
+function renderLibrary(){
+  $('libFilter').innerHTML=LIB_FILTERS.map(f=>`<div class="f ${f.id===libFilter?'on':''}" onclick="setLibFilter('${f.id}')">${f.name}</div>`).join('');
+  const mine=parseFloat(S.calLevel||'3.0');
+  let list=LIBRARY.filter(a=>{
+    if(libFilter==='all')return true;
+    if(libFilter==='mine')return parseFloat(a.lv)<=mine+0.5;
+    return libTierOf(a.lv)===libFilter;
+  });
+  $('libMeta').textContent=`共 ${list.length} 个动作 · 点开卡片查看要点与常见错误`;
+  $('libGrid').innerHTML=list.map(a=>`<div class="libcard" onclick="openLib('${a.id}')">
+    <div class="lh"><div class="ico">${a.ico}</div><div><h3>${a.name}<span class="lvtag">${a.lv}</span></h3></div></div>
+    <div class="sum">${a.sum}</div>
+    <div class="tags">${a.mets.map(m=>`<span>${m}</span>`).join('')}</div>
+  </div>`).join('')||'<div class="empty">该等级暂无动作</div>';
+}
+function setLibFilter(id){libFilter=id;renderLibrary()}
+function openLib(id){
+  const a=LIBRARY.find(x=>x.id===id);if(!a)return;
+  $('modalBox').innerHTML=`
+    <div class="mh"><div><h2>${a.ico} ${a.name}</h2><div class="muted small">适用等级 NTRP ${a.lv}</div></div><button class="x" onclick="closeModal()">×</button></div>
+    <p class="small muted" style="line-height:1.7">${a.sum}</p>
+    <h4>✅ 动作要点</h4><ul>${a.keys.map(k=>`<li>${k}</li>`).join('')}</ul>
+    <h4>⚠️ 常见错误与纠正</h4>${a.errs.map(e=>`<div class="errrow"><span class="bad">✗ ${e[0]}</span><span class="arr">→</span><span class="good">${e[1]}</span></div>`).join('')}
+    <h4>📊 关联分析指标</h4><div class="tags">${a.mets.map(m=>`<span style="font-size:12px;background:#f1f6f3;color:#5a7168;padding:4px 10px;border-radius:6px;margin-right:6px;display:inline-block;margin-bottom:6px">${m}</span>`).join('')}</div>`;
+  $('modal').classList.add('on');
+}
+function closeModal(){$('modal').classList.remove('on')}
+
+/* ===== 课程 ===== */
+function startLesson(){S.stage=0;$('stageContent').innerHTML='';tab('lesson');renderStage()}
+function renderStage(){
+  const st=STAGES[S.stage],isTech=S.stage===1;
+  $('lessonLevel').textContent='NTRP '+(S.calLevel||'3.0');
+  $('stageBar').innerHTML=STAGES.map((x,i)=>`<div class="s ${i<S.stage?'done':''} ${i===S.stage?'on':''}">${x.name}</div>`).join('');
+  $('stageContent').innerHTML=`
+    <div class="stagetitle">${st.name}</div>
+    <div class="stagesub">${st.sub} · ${st.time}</div>
+    ${isTech?`<div class="timer" id="tmr">00:00</div><div class="timer-l">技术训练计时 · 建议 30 分钟</div>`:''}
+    <div class="exercises">${st.ex.map((e,i)=>`<div class="exercise"><div class="num">${i+1}</div><div><b>${e[0]}</b><p>${e[1]}</p></div></div>`).join('')}</div>
+    <button class="btn ball" style="margin-top:22px" onclick="${isTech?'openCamera()':'nextStage()'}">${isTech?'开始拍摄分析':(S.stage===3?'完成课程':'完成本阶段 →')}</button>`;
+  if(isTech)startTimer();
+}
+function startTimer(){S.sec=0;clearInterval(S.timer);S.timer=setInterval(()=>{S.sec++;const el=$('tmr');if(el)el.textContent=String(Math.floor(S.sec/60)).padStart(2,'0')+':'+String(S.sec%60).padStart(2,'0')},1000)}
+function nextStage(){clearInterval(S.timer);if(S.stage<3){S.stage++;renderStage();window.scrollTo(0,0)}else{tab('report');repMeta()}}
+function openCamera(){clearInterval(S.timer);tab('analyze');enterAnalyzeSetup()}
+function enterAnalyzeSetup(){
+  $('analyzeSetup').classList.remove('hidden');
+  $('analyzeBox').classList.add('hidden');
+  $('analyzeDone').classList.add('hidden');
+  renderMetricInfo();
+}
+function onVideoPick(e){
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  if(!f.type.startsWith('video/')){toast('请选择视频文件');return}
+  const v=$('theVideo');
+  if(S.videoUrl)URL.revokeObjectURL(S.videoUrl);
+  S.videoUrl=URL.createObjectURL(f);
+  v.src=S.videoUrl;
+  $('videobox').style.display='block';
+  $('uploadZone').querySelector('b').textContent=f.name;
+  $('uploadZone').querySelector('small').textContent='已在本地预览 · 点击可更换视频';
+  toast('视频已载入（仅本地预览）');
+}
+function backToSetup(){enterAnalyzeSetup()}
+function startAnalysisFlow(){
+  if(!S.videoUrl){toast('请先选择一段挥拍视频');$('uploadZone').scrollIntoView({behavior:'smooth',block:'center'});return}
+  $('analyzeSetup').classList.add('hidden');
+  runAnalysis();
+}
+function resumeLesson(){S.stage=2;tab('lesson');renderStage()}
+function runAnalysis(){
+  $('analyzeBox').classList.remove('hidden');$('analyzeDone').classList.add('hidden');
+  const msgs=['提取人体关键点…','计算肩髋扭转角度…','定位击球点位置…','生成动作处方…'];
+  let i=0;$('analyzeMsg').textContent=msgs[0];
+  const t=setInterval(()=>{i++;if(i<msgs.length)$('analyzeMsg').textContent=msgs[i];else{clearInterval(t);$('analyzeBox').classList.add('hidden');$('analyzeDone').classList.remove('hidden')}},750);
+}
+function repMeta(){
+  const lv=S.calLevel||'3.0',act=ACT[S.action]||'正手';
+  $('reportMeta').textContent=act+'基础训练 · 60 分钟 · NTRP '+lv;
+  $('rxLevel').textContent='NTRP '+lv+' · '+act;
+  renderPrescription(lv,S.action);
+  renderWeak();
+}
+/* 按等级与动作生成差异化动作处方 */
+function renderPrescription(lv,act){
+  const v=parseFloat(lv);
+  const base={
+    forehand:['引拍时提前打开髋部，做「转髋带动手臂」分解练习 3 组 × 10 次','对墙练习把击球点放在身体侧前方，连续 20 球','下次重点复测肩髋扭转角度，目标 ≥ 35°'],
+    backhand:['侧身练习：引拍时让肩膀对着边线，转体到位再挥拍 3 组 × 10 次','非主导手主导收拍，避免只用手腕甩球，对墙 20 球','下次重点复测重心转移与肩髋扭转'],
+    serve:['固定抛球点：对镜抛球 50 次，每次落在同一高度','无球挥臂体会蹬地→转体→挥臂顺序，3 组 × 8 次','记录一发进区率，下次目标 ≥ 60%']
+  }[act]||['引拍时提前打开髋部，做「转髋带动手臂」分解练习 3 组 × 10 次','对墙练习把击球点放在身体侧前方，连续 20 球','下次重点复测肩髋扭转角度，目标 ≥ 35°'];
+  const adv=v<=2.5?['先不追求球速，把完整挥拍轨迹做顺，每段视频只盯一个指标']:
+       v<=3.5?['加入落点目标：斜线深球连续 10 球进指定区域，提升稳定性']:
+              ['结合比分情景练习，把改进点放进真实回合中检验','加入上旋与落点变化，避免套路单一'];
+  $('rxList').innerHTML=[...base,...adv].map(t=>`<li><span>${t}</span></li>`).join('');
+  $('repAdvice').textContent=`你转体偏晚，下肢发力不足。击球瞬间肩髋扭转只有 32°，比目标少约 3°；击球点比理想位置偏后 4cm，导致借力不足。${v<=2.5?'当前先把动作轨迹做完整，不要急着加力。':v<=3.5?'建议加入落点约束，在稳定中提升质量。':'建议把改进点放进对抗情景中检验。'}下一阶段把注意力放在「早点转髋、迎前击球」。`;
+}
+function copyReport(){
+  const lv=S.calLevel||'3.0',act=ACT[S.action]||'正手';
+  const rx=[...document.querySelectorAll('#rxList li span')].map((e,i)=>`${i+1}. ${e.textContent}`).join('\n');
+  const txt=`【网球 AI 助教 · 训练报告】\n${act}基础训练 · 60 分钟 · NTRP ${lv}\n综合评分：78 分\n\n关键指标\n- 肩髋扭转角度：32° / 目标 ≥35°\n- 重心转移：良好\n- 击球点位置：偏后 4cm\n- 随挥完整性：未检测到（画面遮挡）\n\nAI 教练建议\n${$('repAdvice').textContent}\n\n下一步动作处方\n${rx}`;
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(()=>toast('报告已复制到剪贴板')).catch(()=>fallbackCopy(txt));
+  }else fallbackCopy(txt);
+}
+function fallbackCopy(txt){
+  const ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');toast('报告已复制到剪贴板')}catch(e){toast('复制失败，请手动选择文本')}
+  document.body.removeChild(ta);
+}
+function finishSession(){
+  const score=78;
+  S.history.push({date:new Date().toLocaleDateString('zh-CN',{month:'numeric',day:'numeric'}),score,action:S.action});
+  save('hist',S.history);
+  generatePlanFromReport();
+  toast('训练已保存 · 处方已排进训练计划');
+  renderHome();tab('plan');
+}
+
+/* ===== 历史（自绘图表，无外部依赖） ===== */
+function drawChart(){
+  const cv=$('lineChart');if(!cv)return;
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth||600,h=cv.clientHeight||300;
+  cv.width=w*dpr;cv.height=h*dpr;
+  const c=cv.getContext('2d');c.scale(dpr,dpr);
+  const hArr=S.history||[];
+  const data=hArr.length?hArr.map(x=>x.score):[70,72,74,73,76,78];
+  const labels=hArr.length?hArr.map(x=>x.date):['6/1','6/3','6/5','6/7','6/9','6/11'];
+  const L=46,R=16,T=20,B=36,cw=w-L-R,ch=h-T-B;
+  const X=i=>L+(data.length===1?cw/2:cw*i/(data.length-1));
+  const Y=v=>T+ch*(100-v)/40;
+  c.clearRect(0,0,w,h);
+  c.strokeStyle='#eef2f0';c.lineWidth=1;c.font='11px sans-serif';
+  [60,70,80,90,100].forEach(v=>{const y=Y(v);c.beginPath();c.moveTo(L,y);c.lineTo(w-R,y);c.stroke();c.fillStyle='#9aa8a2';c.textAlign='right';c.fillText(v,L-9,y+4)});
+  c.beginPath();c.moveTo(X(0),Y(data[0]));data.forEach((v,i)=>{if(i)c.lineTo(X(i),Y(v))});c.lineTo(X(data.length-1),T+ch);c.lineTo(X(0),T+ch);c.closePath();c.fillStyle='rgba(13,122,95,.08)';c.fill();
+  c.beginPath();data.forEach((v,i)=>{if(i)c.lineTo(X(i),Y(v));else c.moveTo(X(i),Y(v))});c.strokeStyle='#0d7a5f';c.lineWidth=2.5;c.stroke();
+  data.forEach((v,i)=>{c.beginPath();c.arc(X(i),Y(v),5,0,Math.PI*2);c.fillStyle='#d6f24a';c.fill();c.strokeStyle='#0d7a5f';c.lineWidth=2;c.stroke();c.fillStyle='#9aa8a2';c.textAlign='center';c.fillText(labels[i]||'',X(i),h-12)});
+}
+function renderHistory(){
+  const h=S.history||[];
+  $('histList').innerHTML=h.length?h.slice().reverse().map((x,i)=>`<div class="hist"><div><div class="dt">${x.date} · ${ACT[x.action]||'正手'}</div><b>完整训练课</b></div><div class="sc">${x.score}</div><div class="grow">${i<h.length-1?'↑ 进步':'本次'}</div></div>`).join(''):'<div class="empty">还没有训练记录，去完成一节课吧</div>';
+  drawChart();
+}
+
+/* ===== 工具 ===== */
+function restoreDemo(){
+  S.history=[{date:'6/1',score:70,action:'forehand'},{date:'6/3',score:72,action:'forehand'},{date:'6/5',score:74,action:'backhand'},{date:'6/7',score:73,action:'serve'},{date:'6/9',score:76,action:'forehand'},{date:'6/11',score:78,action:'forehand'}];
+  const d=weekDates();
+  S.plan=[
+    {id:'d1',date:dateKey(d[0]),title:'转髋带臂分解练习 3 组 × 10 次',desc:'复测肩髋扭转 ≥35°',tag:'正手',done:true},
+    {id:'d2',date:dateKey(d[2]),title:'对墙迎前击球 20 球',desc:'复测击球点位置',tag:'正手',done:false},
+    {id:'d3',date:dateKey(d[4]),title:'完整挥拍 + 侧面补拍 6 次',desc:'确认随挥完整性',tag:'正手',done:false}
+  ];
+  save('hist',S.history);save('plan',S.plan);save('level','3.0');S.calLevel='3.0';renderLevels();enterApp();toast('演示数据已恢复');
+}
+function resetAll(){localStorage.clear();S.history=[];S.plan=[];S.calLevel=null;S.level=null;toast('已重置');$('app').classList.add('hidden');$('onboard').classList.remove('hidden');obGo('splash')}
+window.addEventListener('resize',()=>{if($('p-history').classList.contains('on'))drawChart()});
+
+/* ===== 启动 ===== */
+if(S.calLevel||load('level')){enterApp()}else{obGo('splash')}
+renderLevels();renderPrepare();
+</script>
+</body>
+</html>
